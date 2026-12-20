@@ -3807,3 +3807,12 @@ button {
   flex-direction: column;
   gap: 10px;
 }
+
+.floor-rooms-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}

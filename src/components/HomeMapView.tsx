@@ -403,22 +403,54 @@ export const HomeMapView: React.FC<Props> = ({
     setShowFloorInput(false);
   };
 
+  const focusRoom = useCallback(
+    (room: MemoryRoom) => {
+      setSelectedRoomId(room.id);
+      const vp = viewportRef.current;
+      if (!vp) return;
+      const vpW = vp.clientWidth;
+      const vpH = vp.clientHeight;
+      setCamera((prev) => {
+        const z = Math.max(0.65, Math.min(1.05, prev.zoom));
+        return {
+          zoom: Number(z.toFixed(2)),
+          panX: Math.round(vpW / 2 - (room.x + room.w / 2) * z),
+          panY: Math.round(vpH / 2 - (room.y + room.h / 2) * z),
+        };
+      });
+    },
+    []
+  );
+
+  const computeNextCoords = (existing: MemoryRoom[]): [number, number] => {
+    if (existing.length === 0) return [40, 40];
+    const minX = Math.min(...existing.map((r) => r.x));
+    const maxY = Math.max(...existing.map((r) => r.y + r.h));
+    const col = existing.length % 3;
+    if (col === 0) {
+      return [minX, maxY + 24];
+    }
+    const last = existing[existing.length - 1];
+    return [last.x + last.w + 22, last.y];
+  };
+
   const handleDuplicateRoom = (room: MemoryRoom) => {
+    const [nx, ny] = computeNextCoords(floorRooms);
     const copy: MemoryRoom = {
       ...room,
       id: `room-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name: `${room.name} (2)`,
-      x: room.x + room.w + 20,
-      y: room.y,
+      x: nx,
+      y: ny,
     };
-    onSaveRooms([...rooms, copy]);
+    const nextAll = [...rooms, copy];
+    onSaveRooms(nextAll);
     setSelectedRoomId(copy.id);
+    window.setTimeout(() => fitToView([...floorRooms, copy]), 20);
   };
 
   const handleQuickAddRoom = () => {
-    const last = floorRooms[floorRooms.length - 1];
-    const col = floorRooms.length % 4;
-    const row = Math.floor(floorRooms.length / 4);
+    const [nx, ny] = computeNextCoords(floorRooms);
     const created: MemoryRoom = {
       id: `room-${Date.now()}`,
       placeName: activePlace,
@@ -428,14 +460,15 @@ export const HomeMapView: React.FC<Props> = ({
       kind: 'room',
       tint: 'neutral',
       coordSpace: 'px',
-      x: last ? (col === 0 ? 32 : last.x + last.w + 22) : 40 + col * 200,
-      y: last ? (col === 0 ? last.y + last.h + 24 : last.y) : 40 + row * 130,
+      x: nx,
+      y: ny,
       w: 180,
       h: 108,
       note: '',
     };
     onSaveRooms([...rooms, created]);
     setSelectedRoomId(created.id);
+    window.setTimeout(() => fitToView([...floorRooms, created]), 20);
   };
 
   const handleUpdateSelected = (patch: Partial<MemoryRoom>) => {
@@ -462,8 +495,9 @@ export const HomeMapView: React.FC<Props> = ({
     const existingOnTarget = rooms.filter(
       (r) => r.placeName === targetPlace && (r.floorName || 'Zemin Kat') === targetFloor
     );
-    const col = existingOnTarget.length % 4;
-    const row = Math.floor(existingOnTarget.length / 4);
+    const w = isSmall ? 140 : 190;
+    const h = isSmall ? 84 : 114;
+    const [nx, ny] = computeNextCoords(existingOnTarget);
 
     const created: MemoryRoom = {
       id: `room-${Date.now()}`,
@@ -474,10 +508,10 @@ export const HomeMapView: React.FC<Props> = ({
       kind: newKind,
       tint: newTint,
       coordSpace: 'px',
-      x: 40 + col * 210,
-      y: 40 + row * 140,
-      w: isSmall ? 140 : 190,
-      h: isSmall ? 84 : 114,
+      x: nx,
+      y: ny,
+      w,
+      h,
       note: newRoomNote.trim() || '',
     };
 
@@ -488,6 +522,7 @@ export const HomeMapView: React.FC<Props> = ({
     setNewRoomName('');
     setNewRoomNote('');
     setShowAddModal(false);
+    window.setTimeout(() => fitToView([...existingOnTarget, created]), 40);
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -510,20 +545,15 @@ export const HomeMapView: React.FC<Props> = ({
     <div className="view-stack fade-in">
       <header className="view-header">
         <div>
-          <h1 className="page-title">Sınırsız katlı mekan &amp; çocukluk tuvali</h1>
+          <h1 className="page-title">Çocukluk evi &amp; mekan haritası</h1>
           <p className="page-subtitle">
-            5 ya da 500 oda fark etmez: sınırsız kat ekle, sonsuz tuvalde kaydır/yakınlaştır, boş
-            alana çift tıklayarak anında oda bırak veya kendi fotoğrafını arka plana koy.
+            Sınırsız kat ve oda ekle, sürükle, boş alana çift tıkla veya fotoğrafını koy.
           </p>
         </div>
         <div className="header-actions">
-          <button type="button" className="btn-secondary btn-sm" onClick={handleQuickAddRoom}>
-            <Plus size={15} />
-            <span>Hızlı Oda Ekle</span>
-          </button>
           <button
             type="button"
-            className="btn-primary btn-sm"
+            className="btn-secondary btn-sm"
             onClick={() => {
               setNewPlaceName(activePlace);
               setNewItemFloor(activeFloor);
@@ -532,6 +562,10 @@ export const HomeMapView: React.FC<Props> = ({
           >
             <Plus size={15} />
             <span>Detaylı Öğe / Mekan</span>
+          </button>
+          <button type="button" className="btn-primary btn-sm" onClick={handleQuickAddRoom}>
+            <Plus size={15} />
+            <span>+ Oda Ekle</span>
           </button>
         </div>
       </header>
@@ -679,6 +713,11 @@ export const HomeMapView: React.FC<Props> = ({
               </button>
             </>
           )}
+
+          <button type="button" className="btn-primary btn-sm" onClick={handleQuickAddRoom}>
+            <Plus size={14} />
+            <span>Oda Ekle</span>
+          </button>
 
           <label className="btn-secondary btn-sm file-btn">
             <ImagePlus size={14} />
@@ -874,6 +913,23 @@ export const HomeMapView: React.FC<Props> = ({
               </button>
             </div>
           </div>
+
+          {/* QUICK ROOM JUMP STRIP (ALWAYS SEE ALL ROOMS ON THIS FLOOR) */}
+          {floorRooms.length > 0 && (
+            <div className="floor-rooms-strip" aria-label="Bu kattaki odalar">
+              {floorRooms.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`chip-btn ${selectedRoom?.id === r.id ? 'active' : ''}`}
+                  style={{ minHeight: 30, padding: '0 10px', fontSize: '0.77rem' }}
+                  onClick={() => focusRoom(r)}
+                >
+                  <span>{r.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* SELECTED ROOM INSPECTOR WITH INLINE EDIT + DUPLICATE */}

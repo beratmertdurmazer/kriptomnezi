@@ -1,12 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Compass,
   Feather,
+  HelpCircle,
   Home,
+  Lock,
   ShieldCheck,
   Sparkles,
   Wind,
+  X,
 } from 'lucide-react';
 import { AppTab, ExcavationSeed, MemoryEntry } from '../types';
 import { AGE_PERIOD_LABELS, SENSORY_CUES } from '../data/cues';
@@ -28,7 +31,8 @@ export const HomeView: React.FC<Props> = ({
   onNavigate,
   onInspectMemory,
 }) => {
-  // Deterministic calm daily sensory spark
+  const [showGuide, setShowGuide] = useState<boolean>(() => memories.length === 0);
+
   const dailyCue = useMemo(() => {
     const dayIndex = Math.floor(Date.now() / 86_400_000) % SENSORY_CUES.length;
     return SENSORY_CUES[dayIndex];
@@ -47,9 +51,9 @@ export const HomeView: React.FC<Props> = ({
           Derinlerde kalan anılara şefkatle ve güvenle yaklaş.
         </h1>
         <p className="page-subtitle">
-          Zorlamadan, sahte anı üretmeden: Bilişsel görüşme, çocukluk evi krokisi, koku/ses
-          kancaları ve bellek yeniden işleme adımlarıyla unutulmuş parçaları hatırlayıp yükünü
-          hafiflet.
+          Zorlamadan, sahte anı üretmeden: Bilişsel görüşme, sınırsız çocukluk evi tuvali,
+          koku/ses kancaları ve 35 sn çift yönlü şifa adımlarıyla unutulmuş parçaları hatırlayıp
+          yükünü hafiflet.
         </p>
 
         <div className="hero-actions">
@@ -70,8 +74,123 @@ export const HomeView: React.FC<Props> = ({
             <Wind size={16} />
             <span>Önce Nefes Al</span>
           </button>
+
+          {!showGuide && (
+            <button
+              type="button"
+              className="btn-subtle btn-lg"
+              onClick={() => setShowGuide(true)}
+            >
+              <HelpCircle size={16} />
+              <span>Nasıl Kullanılır?</span>
+            </button>
+          )}
         </div>
       </section>
+
+      {/* FIRST-TIME USER 3-STEP GUIDED ROADMAP */}
+      {showGuide && (
+        <section className="onboarding-roadmap fade-in" aria-label="Başlangıç Rotası">
+          <div className="section-header-row">
+            <div>
+              <span className="soft-pill sage">İlk kez geliyorsan · 4 dakikalık rota</span>
+              <h2 className="section-heading" style={{ marginTop: 6 }}>
+                Nereden ve hangi sırayla başlamalısın?
+              </h2>
+            </div>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setShowGuide(false)}
+              aria-label="Rehberi Gizle"
+              title="Rehberi Gizle"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="roadmap-steps">
+            <div className="roadmap-step">
+              <div className="roadmap-step-head">
+                <span className="roadmap-num">1</span>
+                <strong>Bir kıvılcım seç</strong>
+                <span className="roadmap-time">~1 dk</span>
+              </div>
+              <p>
+                Aklında hazır bir anı yoksa sorun değil. Önce <strong>Çocukluk Evinde</strong> bir
+                odaya gir ya da <strong>Kancalar</strong>&apos;dan bir koku/ses çekip 3 kelime
+                zincirle.
+              </p>
+              <div className="roadmap-actions">
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => onNavigate('map')}
+                >
+                  <Home size={13} /> Çocukluk Evi
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => onNavigate('cues')}
+                >
+                  <Sparkles size={13} /> Kanca Çek
+                </button>
+              </div>
+            </div>
+
+            <div className="roadmap-step">
+              <div className="roadmap-step-head">
+                <span className="roadmap-num">2</span>
+                <strong>5 adımlı kazıyı aç</strong>
+                <span className="roadmap-time">~2 dk</span>
+              </div>
+              <p>
+                Küçücük bir ışık, koku veya beden hissi belirdiğinde kazıyı başlat. İstersen gözlerin
+                kapalı <strong>Sesli Rehber</strong>&apos;i dinleyip <strong>Sesle Anlat</strong>.
+              </p>
+              <div className="roadmap-actions">
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  onClick={() => onStartExcavation()}
+                >
+                  <Feather size={13} /> Şimdi Başlat
+                </button>
+              </div>
+            </div>
+
+            <div className="roadmap-step">
+              <div className="roadmap-step-head">
+                <span className="roadmap-num">3</span>
+                <strong>Şifa &amp; arşivine kaydet</strong>
+                <span className="roadmap-time">~1 dk</span>
+              </div>
+              <p>
+                Eski izi bugünün güvenli gerçeğiyle buluştur, <strong>35 sn çift yönlü</strong>{' '}
+                işlemeyle yükünü hafiflet ve kendi <strong>Anılarım</strong> zaman çizelgene kaydet.
+              </p>
+              <div className="roadmap-actions">
+                <button
+                  type="button"
+                  className="btn-subtle btn-sm"
+                  onClick={() => onNavigate('archive')}
+                >
+                  Anılarımı Gör <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="roadmap-trust">
+            <Lock size={14} />
+            <span>
+              <strong>Üyelik yok · Sunucu yok:</strong> Yazdıkların ve eklediğin fotoğraflar
+              yalnızca kendi cihazında saklanır, kimseyle paylaşılmaz.
+            </span>
+          </div>
+        </section>
+      )}
 
       {/* THREE CLEAR MEMORY ENTRY DOORS */}
       <section className="doors-grid">
@@ -85,11 +204,11 @@ export const HomeView: React.FC<Props> = ({
           </div>
           <h3>Çocukluk Evinde Yürü</h3>
           <p>
-            İlk evinin odalarını haritala ve 85 cm çocuk boyundan bakarak mekansal anı zincirlerini
-            aç.
+            Sınırsız kat ve oda ekle, serbest duvar çiz veya fotoğraf yükle; 85 cm çocuk boyundan
+            mekansal anı zincirlerini aç.
           </p>
           <span className="door-link">
-            {roomCount} oda hazır <ArrowRight size={14} />
+            {roomCount} alan hazır <ArrowRight size={14} />
           </span>
         </button>
 
@@ -101,10 +220,10 @@ export const HomeView: React.FC<Props> = ({
           <div className="door-icon amber">
             <Sparkles size={19} />
           </div>
-          <h3>Duyusal Kanca Çek</h3>
+          <h3>Duyusal Kanca &amp; Zincir</h3>
           <p>
-            Mandalina kokusu, yağmur sesi, koridor ışığı gibi 30 somut Crovitz ve Proust kancasıyla
-            kıvılcım yakala.
+            Mandalina kokusu, yağmur sesi, koridor ışığı gibi 30 somut kancayla 60 saniyede hızlı
+            çağrışım zinciri kur.
           </p>
           <span className="door-link">
             Kancalara geç <ArrowRight size={14} />

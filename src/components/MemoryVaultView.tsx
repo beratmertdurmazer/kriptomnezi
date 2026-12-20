@@ -8,6 +8,7 @@ import {
   Link2,
   MapPin,
   MessageCircle,
+  Mic,
   Plus,
   Printer,
   Search,
@@ -30,6 +31,7 @@ import {
   PERSPECTIVE_META,
 } from '../data/cues';
 import { exportVaultPayload } from '../data/memoryStorage';
+import { findResonantMemories } from '../engine/localSynthesis';
 import { BODY_ZONE_LABELS } from './BodyMapSelector';
 
 interface Props {
@@ -66,6 +68,11 @@ export const MemoryVaultView: React.FC<Props> = ({
 
   const activeOpenId = focusedMemoryId ?? openId;
   const openMemory = memories.find((m) => m.id === activeOpenId) ?? null;
+
+  const resonantSuggestions = useMemo(() => {
+    if (!openMemory) return [];
+    return findResonantMemories(openMemory, memories);
+  }, [openMemory, memories]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr-TR');
@@ -434,6 +441,11 @@ export const MemoryVaultView: React.FC<Props> = ({
                         <Headphones size={11} /> Bilateral
                       </span>
                     )}
+                    {m.voiceMemoDataUrl && (
+                      <span className="soft-pill amber">
+                        <Mic size={11} /> Sesli
+                      </span>
+                    )}
                     {m.roomLabel && (
                       <span className="soft-pill">
                         <MapPin size={11} /> {m.roomLabel}
@@ -570,6 +582,14 @@ export const MemoryVaultView: React.FC<Props> = ({
 
             <div className="detail-block">
               <span className="section-label">Ham anı kırıntısı</span>
+              {openMemory.voiceMemoDataUrl && (
+                <div className="voice-memo-player" style={{ marginBottom: 8 }}>
+                  <span className="soft-pill sage mono-num">
+                    <Mic size={12} /> {openMemory.voiceMemoDurationSec ?? 1} sn
+                  </span>
+                  <audio controls src={openMemory.voiceMemoDataUrl} className="memo-audio-el" />
+                </div>
+              )}
               <p className="detail-serif-text">{openMemory.rawFragment}</p>
               {openMemory.deepenedDetail && (
                 <p className="detail-sub-text">{openMemory.deepenedDetail}</p>
@@ -633,6 +653,33 @@ export const MemoryVaultView: React.FC<Props> = ({
                   <Link2 size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
                   Bağlantılı anı parçaları
                 </span>
+                {resonantSuggestions.length > 0 && (
+                  <div className="resonant-inline-suggestions">
+                    <span className="soft-pill sage" style={{ alignSelf: 'flex-start' }}>
+                      <Sparkles size={11} /> Ortak iz önerileri
+                    </span>
+                    <div className="resonant-list">
+                      {resonantSuggestions.map(({ memory: other, reasons }) => {
+                        const linked = openMemory.linkedMemoryIds.includes(other.id);
+                        return (
+                          <div key={other.id} className="resonant-item-card">
+                            <div>
+                              <strong>{other.title}</strong>
+                              <span>{reasons.join(' · ')}</span>
+                            </div>
+                            <button
+                              type="button"
+                              className={`chip-btn ${linked ? 'active' : ''}`}
+                              onClick={() => handleToggleLink(other.id)}
+                            >
+                              {linked ? 'Bağlı ✓' : '+ Bağla'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div className="chip-wrap">
                   {memories
                     .filter((other) => other.id !== openMemory.id)

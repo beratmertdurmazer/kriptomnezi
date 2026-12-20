@@ -1,9 +1,11 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Archive,
   Compass,
   Home,
+  Moon,
   Sparkles,
+  Sun,
   Volume2,
   VolumeX,
   Wind,
@@ -33,6 +35,19 @@ import { MemoryVaultView } from './components/MemoryVaultView';
 import { ExcavationFlow } from './components/ExcavationFlow';
 import { GroundingModal } from './components/GroundingModal';
 import { JungAssociationModal } from './components/JungAssociationModal';
+import { HealingSummaryModal } from './components/HealingSummaryModal';
+
+const THEME_STORAGE_KEY = 'kriptomnezi_theme_v1';
+
+function loadInitialTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
+}
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
@@ -43,11 +58,30 @@ export const App: React.FC = () => {
   );
   const [activeSound, setActiveSound] = useState<SoundscapeId>('none');
   const [muted, setMuted] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => loadInitialTheme());
 
   const [excavationSeed, setExcavationSeed] = useState<ExcavationSeed | null>(null);
   const [showGrounding, setShowGrounding] = useState(false);
   const [showJungTest, setShowJungTest] = useState(false);
   const [focusedMemoryId, setFocusedMemoryId] = useState<string | null>(null);
+  const [recentSavedMemory, setRecentSavedMemory] = useState<MemoryEntry | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#111413' : '#FAF9F6');
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const handleSaveRooms = useCallback((next: MemoryRoom[]) => {
     setRooms(next);
@@ -65,8 +99,7 @@ export const App: React.FC = () => {
       setMemories(next);
       saveMemories(next);
       setExcavationSeed(null);
-      setActiveTab('archive');
-      setFocusedMemoryId(entry.id);
+      setRecentSavedMemory(entry);
     },
     [memories]
   );
@@ -177,8 +210,18 @@ export const App: React.FC = () => {
             <button
               type="button"
               className="icon-btn"
+              onClick={handleToggleTheme}
+              aria-label={theme === 'dark' ? 'Açık Temaya Geç' : 'Koyu Temaya Geç'}
+              title={theme === 'dark' ? 'Açık Tema' : 'Koyu Tema'}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
               onClick={handleToggleMute}
               aria-label={muted ? 'Sesi Aç' : 'Sesi Kapat'}
+              title={muted ? 'Sesi Aç' : 'Sesi Kapat'}
             >
               {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
             </button>
@@ -252,9 +295,27 @@ export const App: React.FC = () => {
         <ExcavationFlow
           seed={excavationSeed}
           rooms={rooms}
+          existingMemories={memories}
           onSaveMemory={handleSaveNewMemory}
           onOpenGrounding={() => setShowGrounding(true)}
           onCancel={() => setExcavationSeed(null)}
+        />
+      )}
+
+      {recentSavedMemory && (
+        <HealingSummaryModal
+          entry={recentSavedMemory}
+          allMemories={memories}
+          onViewDetail={() => {
+            const targetId = recentSavedMemory.id;
+            setRecentSavedMemory(null);
+            setActiveTab('archive');
+            setFocusedMemoryId(targetId);
+          }}
+          onGoHome={() => {
+            setRecentSavedMemory(null);
+            setActiveTab('home');
+          }}
         />
       )}
 

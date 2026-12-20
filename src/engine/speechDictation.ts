@@ -1,6 +1,7 @@
 /**
  * Cross-browser Turkish (tr-TR) Web Speech API Dictation helper.
- * Uses continuous = false + safe auto-restart loop so iOS Safari and Chrome both work cleanly.
+ * Cleanly terminates on fatal engine errors ('network', 'service-not-allowed', 'audio-capture')
+ * so the UI never gets stuck in a broken restart loop and can seamlessly rely on local voice recording.
  */
 
 interface SpeechRecognitionEventLike {
@@ -50,18 +51,21 @@ export class TurkishDictationController {
     onFinalText: (chunk: string) => void;
     onInterimText?: (chunk: string) => void;
     onStateChange: (listening: boolean) => void;
-    onError?: (msg: string) => void;
+    onError?: (msg: string, code?: string) => void;
   }): boolean {
     const Ctor = getSpeechCtor();
     if (!Ctor) {
-      callbacks.onError?.('Bu tarayıcı sesle dikteyi desteklemiyor; yazarak devam edebilirsin.');
+      callbacks.onError?.(
+        'Canlı yazıya dökme bu tarayıcıda yok; ses kaydın yerel olarak alınıyor.',
+        'unsupported'
+      );
       return false;
     }
 
     this.wantListening = true;
     const rec = new Ctor();
     rec.lang = 'tr-TR';
-    rec.continuous = false; // Safer across iOS Safari & Android Chrome
+    rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
@@ -86,14 +90,22 @@ export class TurkishDictationController {
     };
 
     rec.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      const code = e.error;
+      if (
+        code === 'not-allowed' ||
+        code === 'service-not-allowed' ||
+        code === 'network' ||
+        code === 'audio-capture' ||
+        code === 'language-not-supported'
+      ) {
+        // Fatal for browser STT: stop cleanly without infinite retry loop!
         this.wantListening = false;
         callbacks.onStateChange(false);
-        callbacks.onError?.(
-          'Mikrofon izni verilmedi veya güvenli HTTPS bağlantısı gerekiyor. Yazarak devam edebilirsin.'
-        );
-      } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
-        callbacks.onError?.('Ses algılamada geçici kesinti oldu.');
+        const msg =
+          code === 'not-allowed'
+            ? 'Mikrofon izni verilmedi.'
+            : 'Canlı yazıya dökme servisi şu an kapalı; ses kaydın cihazına güvenle kaydediliyor.';
+        callbacks.onError?.(msg, code);
       }
     };
 

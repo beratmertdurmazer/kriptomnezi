@@ -114,6 +114,8 @@ export interface MemoryEntry {
   bodySensation?: string;
   rawFragment: string;
   deepenedDetail?: string;
+  voiceMemoDataUrl?: string;
+  voiceMemoDurationSec?: number;
 
   // Ecker Memory Reconsolidation + Jungian Active Imagination + Bilateral + Pennebaker
   initialEmotion: string;

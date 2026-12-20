@@ -22,6 +22,16 @@
       rel="stylesheet"
     />
     <title>Kriptomnezi — Derin Hatırlama ve Şifa</title>
+    <script>
+      try {
+        var t = localStorage.getItem('kriptomnezi_theme_v1');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#111413');
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

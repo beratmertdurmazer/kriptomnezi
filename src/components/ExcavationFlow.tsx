@@ -63,6 +63,10 @@ import {
   TurkishDictationController,
 } from '../engine/speechDictation';
 import { isVoiceMemoSupported, LocalVoiceRecorder } from '../engine/voiceMemo';
+import {
+  TranscribeProgress,
+  transcribeVoiceMemoLocally,
+} from '../engine/localTranscriber';
 import { guidedVoice, isGuidedVoiceSupported } from '../engine/guidedVoice';
 import { BodyMapSelector } from './BodyMapSelector';
 import { BilateralProcessor } from './BilateralProcessor';
@@ -228,6 +232,8 @@ export const ExcavationFlow: React.FC<Props> = ({
   const [voiceMemoDataUrl, setVoiceMemoDataUrl] = useState<string | undefined>(undefined);
   const [voiceMemoDurationSec, setVoiceMemoDurationSec] = useState<number | undefined>(undefined);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [transcribeProgress, setTranscribeProgress] = useState<TranscribeProgress | null>(null);
   const [deepenerIdx, setDeepenerIdx] = useState(0);
   const [deepenedDetail, setDeepenedDetail] = useState(initialDraft?.deepenedDetail ?? '');
 
@@ -267,6 +273,7 @@ export const ExcavationFlow: React.FC<Props> = ({
 
   const dictationRef = useRef<TurkishDictationController | null>(null);
   const recorderRef = useRef<LocalVoiceRecorder | null>(null);
+  const sttProducedTextRef = useRef(false);
   const voiceMemoSupported = isVoiceMemoSupported();
   const speechSupported = isSpeechDictationSupported();
   const voiceSupported = isGuidedVoiceSupported();
@@ -441,11 +448,35 @@ export const ExcavationFlow: React.FC<Props> = ({
     setDialogueSpeaker((s) => (s === 'adult' ? 'inner_child' : 'adult'));
   };
 
+  const runLocalTranscription = async (dataUrl: string) => {
+    setVoiceError(null);
+    setIsTranscribing(true);
+    setTranscribeProgress({ phase: 'decoding' });
+    try {
+      const text = await transcribeVoiceMemoLocally(dataUrl, (p) => {
+        setTranscribeProgress(p);
+      });
+      if (text) {
+        setRawFragment((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+      } else {
+        setVoiceError('Kayıtta konuşma algılanamadı; biraz daha yakın konuşup tekrar deneyebilirsin.');
+      }
+    } catch {
+      setVoiceError(
+        'Yerel ses modeli şu an yüklenemedi (internet bağlantını kontrol et). Ses kaydın güvende, dilediğin an tekrar deneyebilirsin.'
+      );
+    } finally {
+      setIsTranscribing(false);
+      setTranscribeProgress(null);
+    }
+  };
+
   /**
    * Unstoppable Hybrid Voice Capture:
    * 1. Always captures 100% local offline audio memo + live dancing waveform via MediaRecorder.
-   * 2. Simultaneously attempts tr-TR Web Speech live dictation silently in parallel (so Chrome/Safari
-   *    auto-transcribes into text, while Brave/Arc/Firefox/offline silently record voice with zero errors!).
+   * 2. Simultaneously attempts tr-TR Web Speech live dictation silently in parallel.
+   * 3. If browser STT produced no text when recording stops, automatically transcribes locally
+   *    inside the browser via quantized Whisper (Web Worker) — audio never leaves the device!
    */
   const stopVoiceCapture = async () => {
     dictationRef.current?.stop();
@@ -459,6 +490,9 @@ export const ExcavationFlow: React.FC<Props> = ({
       if (result) {
         setVoiceMemoDataUrl(result.dataUrl);
         setVoiceMemoDurationSec(result.durationSec);
+        if (!sttProducedTextRef.current) {
+          void runLocalTranscription(result.dataUrl);
+        }
       }
     }
   };
@@ -472,6 +506,7 @@ export const ExcavationFlow: React.FC<Props> = ({
 
     guidedVoice.stop();
     setVoiceElapsed(0);
+    sttProducedTextRef.current = false;
 
     // 1. Start 100% offline MediaRecorder + live waveform
     let memoStarted = false;
@@ -492,6 +527,7 @@ export const ExcavationFlow: React.FC<Props> = ({
       dictationRef.current = ctrl;
       sttStarted = ctrl.start({
         onFinalText: (chunk) => {
+          sttProducedTextRef.current = true;
           setRawFragment((prev) => (prev.trim() ? `${prev.trim()} ${chunk}` : chunk));
         },
         onInterimText: (chunk) => setInterimText(chunk),
@@ -955,23 +991,61 @@ export const ExcavationFlow: React.FC<Props> = ({
             {voiceError && <div className="inline-notice amber">{voiceError}</div>}
 
             {voiceMemoDataUrl && !isRecordingVoice && (
-              <div className="voice-memo-player fade-in">
-                <span className="soft-pill sage mono-num">
-                  <Mic size={12} /> {formatTimer(voiceMemoDurationSec ?? 1)}
-                </span>
-                <audio controls src={voiceMemoDataUrl} className="memo-audio-el" />
-                <button
-                  type="button"
-                  className="icon-btn danger"
-                  onClick={() => {
-                    setVoiceMemoDataUrl(undefined);
-                    setVoiceMemoDurationSec(undefined);
-                  }}
-                  aria-label="Ses kaydını sil"
-                  title="Ses kaydını sil"
-                >
-                  <Trash2 size={14} />
-                </button>
+              <div className="voice-memo-stack fade-in">
+                <div className="voice-memo-player">
+                  <span className="soft-pill sage mono-num">
+                    <Mic size={12} /> {formatTimer(voiceMemoDurationSec ?? 1)}
+                  </span>
+                  <audio controls src={voiceMemoDataUrl} className="memo-audio-el" />
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    disabled={isTranscribing}
+                    onClick={() => void runLocalTranscription(voiceMemoDataUrl)}
+                    title="Ses kaydını cihazında Türkçe metne çevir"
+                  >
+                    <Sparkles size={13} />
+                    <span>{isTranscribing ? 'Çevriliyor...' : 'Metne Dök'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    onClick={() => {
+                      setVoiceMemoDataUrl(undefined);
+                      setVoiceMemoDurationSec(undefined);
+                    }}
+                    aria-label="Ses kaydını sil"
+                    title="Ses kaydını sil"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+
+                {isTranscribing && (
+                  <div className="transcribe-status-bar fade-in">
+                    <div className="transcribe-status-row">
+                      <span>
+                        {transcribeProgress?.phase === 'downloading'
+                          ? `Yerel Türkçe ses modeli indiriliyor (%${transcribeProgress.percent ?? 1}) — sadece ilk seferde`
+                          : transcribeProgress?.phase === 'transcribing'
+                            ? 'Konuşman cihazında Türkçe metne çevriliyor...'
+                            : 'Ses hazırlanıyor...'}
+                      </span>
+                    </div>
+                    <div className="transcribe-progress-track">
+                      <div
+                        className={`transcribe-progress-fill ${
+                          transcribeProgress?.phase === 'downloading' ? '' : 'indeterminate'
+                        }`}
+                        style={
+                          transcribeProgress?.phase === 'downloading'
+                            ? { width: `${transcribeProgress.percent ?? 5}%` }
+                            : undefined
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

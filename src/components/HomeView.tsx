@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Brain,
   Compass,
   Feather,
   HelpCircle,
@@ -18,6 +19,7 @@ interface Props {
   memories: MemoryEntry[];
   roomCount: number;
   onStartExcavation: (seed?: ExcavationSeed) => void;
+  onOpenJungTest: () => void;
   onOpenGrounding: () => void;
   onNavigate: (tab: AppTab) => void;
   onInspectMemory: (memory: MemoryEntry) => void;
@@ -27,6 +29,7 @@ export const HomeView: React.FC<Props> = ({
   memories,
   roomCount,
   onStartExcavation,
+  onOpenJungTest,
   onOpenGrounding,
   onNavigate,
   onInspectMemory,
@@ -69,10 +72,19 @@ export const HomeView: React.FC<Props> = ({
           <button
             type="button"
             className="btn-secondary btn-lg"
+            onClick={onOpenJungTest}
+          >
+            <Brain size={16} />
+            <span>45 sn Jung Duraksama Testi</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-subtle btn-lg"
             onClick={onOpenGrounding}
           >
             <Wind size={16} />
-            <span>Önce Nefes Al</span>
+            <span>Nefes</span>
           </button>
 
           {!showGuide && (

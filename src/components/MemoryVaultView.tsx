@@ -7,9 +7,11 @@ import {
   Heart,
   Link2,
   MapPin,
+  MessageCircle,
   Plus,
   Printer,
   Search,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -101,6 +103,43 @@ export const MemoryVaultView: React.FC<Props> = ({
   const healedCount = memories.filter(
     (m) => m.releasedLoad || m.bilateralCompleted || m.intensityAfter < m.intensityBefore
   ).length;
+
+  // Jungian Pattern Mirror: recurring emotions, body zones, and lighting across memories
+  const patterns = useMemo(() => {
+    if (memories.length < 2) return null;
+    const emoCounts = new Map<string, number>();
+    const bodyCounts = new Map<string, number>();
+    const lightCounts = new Map<string, number>();
+
+    for (const m of memories) {
+      const list = m.emotions && m.emotions.length > 0 ? m.emotions : [m.initialEmotion];
+      list.forEach((e) => {
+        if (e) emoCounts.set(e, (emoCounts.get(e) ?? 0) + 1);
+      });
+      if (m.bodySensations && m.bodySensations.length > 0) {
+        m.bodySensations.forEach((b) => {
+          const lbl = BODY_ZONE_LABELS[b.zone];
+          bodyCounts.set(lbl, (bodyCounts.get(lbl) ?? 0) + 1);
+        });
+      } else if (m.bodyZone && BODY_ZONE_LABELS[m.bodyZone]) {
+        const lbl = BODY_ZONE_LABELS[m.bodyZone];
+        bodyCounts.set(lbl, (bodyCounts.get(lbl) ?? 0) + 1);
+      }
+      const lLbl = LIGHTING_LABELS[m.lighting];
+      if (lLbl) lightCounts.set(lLbl, (lightCounts.get(lLbl) ?? 0) + 1);
+    }
+
+    const topOf = (map: Map<string, number>) =>
+      Array.from(map.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3);
+
+    return {
+      emotions: topOf(emoCounts),
+      bodies: topOf(bodyCounts),
+      lights: topOf(lightCounts),
+    };
+  }, [memories]);
 
   const handleCloseDetail = () => {
     setOpenId(null);
@@ -271,6 +310,56 @@ export const MemoryVaultView: React.FC<Props> = ({
         </section>
       )}
 
+      {/* JUNGIAN PATTERN MIRROR (AUTO RECURRING THEMES) */}
+      {patterns && (
+        <section className="surface-card pattern-mirror-card">
+          <div className="section-header-row">
+            <div>
+              <span className="soft-pill sage">
+                <Sparkles size={12} /> Jung Örüntü Aynası
+              </span>
+              <h2 className="section-heading" style={{ marginTop: 6 }}>
+                Anılarında tekrar eden bilinçdışı izler
+              </h2>
+            </div>
+          </div>
+          <div className="pattern-grid">
+            <div>
+              <span className="section-label">En sık beliren duygular</span>
+              <div className="pill-group" style={{ marginTop: 6 }}>
+                {patterns.emotions.map(([name, cnt]) => (
+                  <span key={name} className="soft-pill amber">
+                    {name} · {cnt}x
+                  </span>
+                ))}
+              </div>
+            </div>
+            {patterns.bodies.length > 0 && (
+              <div>
+                <span className="section-label">En sık hissedilen beden bölgeleri</span>
+                <div className="pill-group" style={{ marginTop: 6 }}>
+                  {patterns.bodies.map(([name, cnt]) => (
+                    <span key={name} className="soft-pill sage">
+                      {name} · {cnt}x
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div>
+              <span className="section-label">Baskın ışık / atmosfer</span>
+              <div className="pill-group" style={{ marginTop: 6 }}>
+                {patterns.lights.map(([name, cnt]) => (
+                  <span key={name} className="soft-pill sky">
+                    {name} · {cnt}x
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* SEARCH & AGE PERIOD FILTER */}
       {memories.length > 0 && (
         <div className="archive-controls no-print">
@@ -365,9 +454,11 @@ export const MemoryVaultView: React.FC<Props> = ({
                 <div className="memory-card-foot">
                   <span>
                     {m.initialEmotion}
-                    {m.bodyZone && m.bodyZone !== 'none'
-                      ? ` · ${BODY_ZONE_LABELS[m.bodyZone]}`
-                      : ''}
+                    {m.bodySensations && m.bodySensations.length > 0
+                      ? ` · ${m.bodySensations.map((b) => BODY_ZONE_LABELS[b.zone]).join(', ')}`
+                      : m.bodyZone && BODY_ZONE_LABELS[m.bodyZone]
+                        ? ` · ${BODY_ZONE_LABELS[m.bodyZone]}`
+                        : ''}
                   </span>
                   <span className="mono-num">
                     Yük: {m.intensityBefore} → <strong>{m.intensityAfter}</strong>
@@ -433,15 +524,38 @@ export const MemoryVaultView: React.FC<Props> = ({
             <div className="detail-meta-strip">
               <span>Bakış: {PERSPECTIVE_META[openMemory.perspective].label}</span>
               <span>Işık: {LIGHTING_LABELS[openMemory.lighting]}</span>
-              {openMemory.bodyZone && openMemory.bodyZone !== 'none' && (
-                <span>
-                  Beden: {BODY_ZONE_LABELS[openMemory.bodyZone]}
-                  {openMemory.bodySensation ? ` (${openMemory.bodySensation})` : ''}
-                </span>
-              )}
               {openMemory.roomLabel && <span>Mekan: {openMemory.roomLabel}</span>}
               {openMemory.triggerCue && <span>Kanca: {openMemory.triggerCue}</span>}
             </div>
+
+            {openMemory.bodySensations && openMemory.bodySensations.length > 0 && (
+              <div className="selected-zones-summary">
+                {openMemory.bodySensations.map((b) => (
+                  <div key={b.zone} className="zone-summary-pill">
+                    <strong>{BODY_ZONE_LABELS[b.zone]}:</strong>{' '}
+                    <span>{b.sensations.join(', ') || 'seçili'}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {openMemory.activeDialogue && openMemory.activeDialogue.length > 0 && (
+              <div className="dialogue-box">
+                <span className="soft-pill sage" style={{ alignSelf: 'flex-start' }}>
+                  <MessageCircle size={12} /> Aktif İmgelem İç Diyaloğu
+                </span>
+                <div className="dialogue-thread">
+                  {openMemory.activeDialogue.map((turn, i) => (
+                    <div key={i} className={`dialogue-bubble ${turn.speaker}`}>
+                      <span className="dialogue-speaker">
+                        {turn.speaker === 'adult' ? 'Yetişkin Ben' : 'O Günkü Küçük Halim'}
+                      </span>
+                      <p>{turn.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {openMemory.associationChain && openMemory.associationChain.length > 0 && (
               <div className="chain-flow">

@@ -2474,3 +2474,245 @@ button {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* ==========================================================================
+   MULTI-ZONE BODY MAP, JUNG COMPLEX TEST, ACTIVE IMAGINATION & PATTERN MIRROR
+   ========================================================================== */
+
+.bodymap-svg.full {
+  width: 136px;
+  height: 186px;
+}
+
+.chip-btn.focused-ring {
+  box-shadow: 0 0 0 2.5px rgba(20, 125, 100, 0.22);
+}
+
+.selected-zones-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.zone-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border);
+  font-size: 0.79rem;
+  cursor: pointer;
+}
+
+.zone-summary-pill.editing {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.zone-summary-pill strong {
+  color: var(--accent);
+}
+
+.zone-editor-box {
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-sensation-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ACTIVE IMAGINATION DIALOGUE */
+.dialogue-box {
+  background: var(--bg-ground);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dialogue-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialogue-bubble {
+  max-width: 88%;
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+}
+
+.dialogue-bubble.adult {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+
+.dialogue-bubble.inner_child {
+  align-self: flex-start;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+}
+
+.dialogue-speaker {
+  display: block;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+
+.dialogue-bubble p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+}
+
+.dialogue-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* JUNG WORD ASSOCIATION COMPLEX TEST */
+.jung-sheet {
+  max-width: 640px;
+}
+
+.jung-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-ground);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.jung-running {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.jung-stimulus-box {
+  padding: 36px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-ground);
+  border: 1.5px solid var(--accent-border);
+  text-align: center;
+}
+
+.jung-word {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 8vw, 3rem);
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.jung-input-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jung-summary-banner {
+  padding: 15px;
+  border-radius: var(--radius-md);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+}
+
+.jung-knots-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.jung-knot-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jung-knot-resp {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  color: var(--text-secondary);
+}
+
+.jung-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jung-bar-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.jung-bar-word {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.jung-bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg-well);
+  overflow: hidden;
+}
+
+.jung-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.jung-bar-fill.spike {
+  background: var(--amber);
+}
+
+.jung-bar-ms {
+  text-align: right;
+  color: var(--text-muted);
+}
+
+/* PATTERN MIRROR */
+.pattern-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .jung-knots-grid,
+  .pattern-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

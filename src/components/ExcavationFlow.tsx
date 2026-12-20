@@ -8,8 +8,10 @@ import {
   Headphones,
   Heart,
   MapPin,
+  MessageCircle,
   Mic,
   MicOff,
+  Plus,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -20,7 +22,8 @@ import {
 } from 'lucide-react';
 import {
   AgePeriod,
-  BodyZone,
+  BodySensationEntry,
+  DialogueTurn,
   EpistemicStatus,
   ExcavationSeed,
   LightingMood,
@@ -58,17 +61,17 @@ interface Props {
 
 const STEPS = [
   'Güvenli Zemin',
-  'Duyusal Kapı',
+  'Duyusal & Bedensel Kapı',
   'Ham Kırıntı',
-  'Şifa & Yeniden İşleme',
+  'Aktif İmgelem & Şifa',
   'Doğruluk Mührü',
 ];
 
 const STEP_VOICE_SCRIPTS = [
   'Önce bugünde güvende olduğunu hisset. Ayaklarını yere bas, burundan sakince derin bir nefes al ve omuzlarını serbest bırak.',
-  'Şimdi zihnini o dönemin ışığına ve açısına yerleştir. Göz hizanı çocuk boyuna indir. Olayı zorlama, sadece ortamı hisset.',
+  'Şimdi zihnini o dönemin ışığına ve bedenindeki izlere yerleştir. Birden fazla beden bölgesi seçebilirsin. Olayı zorlama, sadece ortamı hisset.',
   'Zihnine düşen ham kırıntıyı yargılamadan anlat veya yaz. Sadece bir renk, bir koku ya da bedenindeki bir his bile çok değerlidir.',
-  'Şimdi o eski izi bugünün güvenli yetişkin gerçeğiyle buluştur. Hazır hissettiğinde çift yönlü şifa işlemini başlatabilirsin.',
+  'Şimdi küçük halinle kısa bir iç diyalog kur, eski izi bugünün güvenli gerçeğiyle buluştur ve 35 saniyelik çift yönlü şifa işlemini başlat.',
   'Harika bir çalışma yaptın. Şimdi bu anına dürüst bir doğruluk etiketi ver ve güvenle kendi arşivine kaydet.',
 ];
 
@@ -86,14 +89,14 @@ export const ExcavationFlow: React.FC<Props> = ({
   const [voiceGuideOn, setVoiceGuideOn] = useState(false);
   const [breathPhase, setBreathPhase] = useState<'in1' | 'in2' | 'out'>('in1');
 
-  // Step 2: Sensory & Somatic context
+  // Step 2: Sensory & Multi-Zone Somatic context
   const [agePeriod, setAgePeriod] = useState<AgePeriod>(seed?.initialAgePeriod ?? 'age_4_7');
   const [exactAgeHint, setExactAgeHint] = useState('');
   const [perspective, setPerspective] = useState<PerspectiveMode>('child_85cm');
   const [lighting, setLighting] = useState<LightingMood>('afternoon_warm');
   const [sensoryTags, setSensoryTags] = useState<string[]>([]);
-  const [bodyZone, setBodyZone] = useState<BodyZone>('none');
-  const [bodySensation, setBodySensation] = useState('');
+  const [customSensoryInput, setCustomSensoryInput] = useState('');
+  const [bodySensations, setBodySensations] = useState<BodySensationEntry[]>([]);
 
   // Step 3: Raw fragment + voice dictation + Cognitive Interview deepener
   const [rawFragment, setRawFragment] = useState(() =>
@@ -107,11 +110,17 @@ export const ExcavationFlow: React.FC<Props> = ({
   const [deepenerIdx, setDeepenerIdx] = useState(0);
   const [deepenedDetail, setDeepenedDetail] = useState('');
 
-  // Step 4: Memory Reconsolidation + Bilateral EMDR-inspired Processing
-  const [initialEmotion, setInitialEmotion] = useState('Özlem');
+  // Step 4: Multi-emotions + Active Imagination Dialogue + Reconsolidation + Bilateral
+  const [emotions, setEmotions] = useState<string[]>(['Özlem']);
+  const [customEmotionInput, setCustomEmotionInput] = useState('');
   const [oldBelief, setOldBelief] = useState('');
   const [intensityBefore, setIntensityBefore] = useState(6);
   const [adultTruthMismatch, setAdultTruthMismatch] = useState('');
+
+  const [dialogue, setDialogue] = useState<DialogueTurn[]>([]);
+  const [dialogueSpeaker, setDialogueSpeaker] = useState<'adult' | 'inner_child'>('adult');
+  const [dialogueInput, setDialogueInput] = useState('');
+
   const [compassionLetter, setCompassionLetter] = useState('');
   const [showBilateral, setShowBilateral] = useState(false);
   const [bilateralCompleted, setBilateralCompleted] = useState(false);
@@ -128,7 +137,6 @@ export const ExcavationFlow: React.FC<Props> = ({
   const speechSupported = isSpeechDictationSupported();
   const voiceSupported = isGuidedVoiceSupported();
 
-  // Gentle breathing pacer on Step 0
   useEffect(() => {
     if (step !== 0) return;
     let alive = true;
@@ -151,7 +159,6 @@ export const ExcavationFlow: React.FC<Props> = ({
     };
   }, [step]);
 
-  // Speak step guidance when voice guide is ON
   useEffect(() => {
     if (voiceGuideOn) {
       guidedVoice.speak(STEP_VOICE_SCRIPTS[step] ?? '');
@@ -173,9 +180,7 @@ export const ExcavationFlow: React.FC<Props> = ({
     const next = !voiceGuideOn;
     setVoiceGuideOn(next);
     guidedVoice.setEnabled(next);
-    if (next) {
-      guidedVoice.speak(STEP_VOICE_SCRIPTS[step] ?? '');
-    }
+    if (next) guidedVoice.speak(STEP_VOICE_SCRIPTS[step] ?? '');
   };
 
   const handleSelectSound = async (next: SoundscapeId) => {
@@ -187,6 +192,38 @@ export const ExcavationFlow: React.FC<Props> = ({
     setSensoryTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
+  };
+
+  const addCustomSensory = () => {
+    const clean = customSensoryInput.trim();
+    if (!clean) return;
+    if (!sensoryTags.includes(clean)) setSensoryTags((p) => [...p, clean]);
+    setCustomSensoryInput('');
+  };
+
+  const toggleEmotion = (em: string) => {
+    setEmotions((prev) => {
+      if (prev.includes(em)) {
+        return prev.length > 1 ? prev.filter((e) => e !== em) : prev;
+      }
+      return [...prev, em];
+    });
+  };
+
+  const addCustomEmotion = () => {
+    const clean = customEmotionInput.trim();
+    if (!clean) return;
+    if (!emotions.includes(clean)) setEmotions((p) => [...p, clean]);
+    setCustomEmotionInput('');
+  };
+
+  const addDialogueTurn = () => {
+    const clean = dialogueInput.trim();
+    if (!clean) return;
+    setDialogue((prev) => [...prev, { speaker: dialogueSpeaker, text: clean }]);
+    setDialogueInput('');
+    // Automatically alternate speaker so Jungian inner dialogue flows effortlessly!
+    setDialogueSpeaker((s) => (s === 'adult' ? 'inner_child' : 'adult'));
   };
 
   const toggleDictation = () => {
@@ -247,20 +284,23 @@ export const ExcavationFlow: React.FC<Props> = ({
       agePeriod,
       exactAgeHint: exactAgeHint.trim() || undefined,
       roomId: room?.id,
-      roomLabel: room ? `${room.placeName} · ${room.name}` : seed?.roomLabel,
+      roomLabel: room
+        ? `${room.placeName} · ${room.floorName || 'Zemin Kat'} · ${room.name}`
+        : seed?.roomLabel,
       triggerCue: seed?.triggerCue,
       associationChain: seed?.associationChain,
       perspective,
       lighting,
       sensoryTags,
-      bodyZone: bodyZone !== 'none' ? bodyZone : undefined,
-      bodySensation: bodySensation || undefined,
+      bodySensations: bodySensations.length > 0 ? bodySensations : undefined,
       rawFragment: rawFragment.trim(),
       deepenedDetail: deepenedDetail.trim() || undefined,
-      initialEmotion,
+      initialEmotion: emotions.join(', '),
+      emotions,
       oldBelief: oldBelief.trim() || undefined,
       intensityBefore,
       adultTruthMismatch: adultTruthMismatch.trim() || undefined,
+      activeDialogue: dialogue.length > 0 ? dialogue : undefined,
       compassionLetter: compassionLetter.trim() || undefined,
       bilateralCompleted,
       releasedLoad,
@@ -294,7 +334,6 @@ export const ExcavationFlow: React.FC<Props> = ({
               type="button"
               className={`chip-btn ${voiceGuideOn ? 'active' : ''}`}
               onClick={handleToggleVoiceGuide}
-              title="Sesli rehberi aç/kapat"
             >
               {voiceGuideOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
               <span>Sesli Rehber</span>
@@ -328,7 +367,7 @@ export const ExcavationFlow: React.FC<Props> = ({
       </div>
 
       <div className="excavation-shell">
-        {/* STEP 0: STABILIZATION & DUAL AWARENESS */}
+        {/* STEP 0: STABILIZATION */}
         {step === 0 && (
           <div className="excavation-card fade-in">
             <div className="breath-stage compact">
@@ -351,7 +390,8 @@ export const ExcavationFlow: React.FC<Props> = ({
               </p>
               <p className="step-sub">
                 Derin anılara zorlamadan, bugünkü yetişkin gözünle güvenli bir mesafeden bakacağız.
-                İstersen ortam sesi veya üstteki <strong>Sesli Rehber</strong>&apos;i açabilirsin:
+                İstersen kesintisiz ortam seslerinden birini veya üstteki{' '}
+                <strong>Sesli Rehber</strong>&apos;i açabilirsin:
               </p>
             </div>
 
@@ -371,7 +411,7 @@ export const ExcavationFlow: React.FC<Props> = ({
 
             <div className="step-nav">
               <span className="step-hint">
-                Herhangi bir anda ağır gelirse üstteki <strong>Nefes &amp; Topraklan</strong> butonuna bas.
+                Ağır gelirse istediğin an <strong>Nefes &amp; Topraklan</strong> butonuna bas.
               </span>
               <button type="button" className="btn-primary btn-lg" onClick={goNext}>
                 <span>Hazırım, Kapıyı Aç</span>
@@ -381,15 +421,15 @@ export const ExcavationFlow: React.FC<Props> = ({
           </div>
         )}
 
-        {/* STEP 1: SENSORY CONTEXT + SOMATIC BODY MAP */}
+        {/* STEP 1: SENSORY CONTEXT + FULL MULTI-ZONE BODY MAP */}
         {step === 1 && (
           <div className="excavation-card fade-in">
             <div>
               <span className="section-label">Bilişsel Görüşme · Duyusal ve Bedensel Kapı</span>
-              <h2 className="step-title">Zihnini o dönemin ışığına ve beden hissine yerleştir</h2>
+              <h2 className="step-title">O dönemin ışığını ve bedenindeki izleri seç</h2>
               <p className="step-sub">
-                Olayı düşünmeye zorlama. Dönemi, boy hizasını, ışığı ve bedeninde hissettiğin
-                bölgeyi seç — özellikle erken çocukluk anıları önce bedenden sinyal verir.
+                Olayı düşünmeye zorlama. Birden fazla beden bölgesi seçip her biri için ayrı hisler
+                tanımlayabilirsin.
               </p>
             </div>
 
@@ -450,18 +490,13 @@ export const ExcavationFlow: React.FC<Props> = ({
               </div>
             </div>
 
-            {/* SOMATIC BODY MAP */}
-            <BodyMapSelector
-              zone={bodyZone}
-              sensation={bodySensation}
-              onChangeZone={setBodyZone}
-              onChangeSensation={setBodySensation}
-            />
+            {/* FULL MULTI-ZONE BODY MAP */}
+            <BodyMapSelector entries={bodySensations} onChange={setBodySensations} />
 
             <div className="field-section">
               <span className="section-label">İlk beliren duyular</span>
               <div className="chip-wrap">
-                {SENSORY_TAG_CHIPS.map((tag) => (
+                {Array.from(new Set([...SENSORY_TAG_CHIPS, ...sensoryTags])).map((tag) => (
                   <button
                     key={tag}
                     type="button"
@@ -471,6 +506,30 @@ export const ExcavationFlow: React.FC<Props> = ({
                     {tag}
                   </button>
                 ))}
+              </div>
+              <div className="custom-sensation-row">
+                <input
+                  type="text"
+                  className="text-input"
+                  style={{ minHeight: 38, fontSize: '0.84rem' }}
+                  placeholder="Listede olmayan bir duyu veya detay ekle (ör. naftalin kokusu)..."
+                  value={customSensoryInput}
+                  onChange={(e) => setCustomSensoryInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomSensory();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  disabled={!customSensoryInput.trim()}
+                  onClick={addCustomSensory}
+                >
+                  <Plus size={14} /> Ekle
+                </button>
               </div>
             </div>
 
@@ -486,7 +545,7 @@ export const ExcavationFlow: React.FC<Props> = ({
           </div>
         )}
 
-        {/* STEP 2: RAW FRAGMENT CAPTURE + ASSOCIATION CHAIN + DEEPENERS */}
+        {/* STEP 2: RAW FRAGMENT CAPTURE */}
         {step === 2 && (
           <div className="excavation-card fade-in">
             <div className="section-header-row">
@@ -569,49 +628,74 @@ export const ExcavationFlow: React.FC<Props> = ({
                 disabled={rawFragment.trim().length < 4}
                 onClick={goNext}
               >
-                <span>Şifa ve Yeniden İşlemeye Geç</span>
+                <span>Aktif İmgelem &amp; Şifaya Geç</span>
                 <ArrowRight size={16} />
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 3: MEMORY RECONSOLIDATION + LIVE 35s BILATERAL PROCESSING */}
+        {/* STEP 3: JUNGIAN ACTIVE IMAGINATION + RECONSOLIDATION + BILATERAL */}
         {step === 3 && (
           <div className="excavation-card fade-in">
             <div>
-              <span className="section-label">Bellek Yeniden Konsolidasyonu · Çift Yönlü Şifa</span>
-              <h2 className="step-title">Eski izi bugünün güveniyle yeniden yaz</h2>
+              <span className="section-label">Jung Aktif İmgelem · Bellek Konsolidasyonu · Bilateral</span>
+              <h2 className="step-title">Küçük halini dinle ve bugünün güveniyle dönüştür</h2>
               <p className="step-sub">
-                Eski duyguyu bugünün çelişen güvenli gerçeğiyle yan yana tutup{' '}
-                <strong>35 saniyelik çift yönlü (bilateral)</strong> işleme yaptığında anının
-                bedendeki yükü anında yumuşar.
+                Birden fazla duyguyu aynı anda seçebilir, küçük halinle kısa bir iç diyalog
+                kurabilir ve 35 saniyelik çift yönlü işlemeyle bedendeki yükü hafifletebilirsin.
               </p>
             </div>
 
+            {/* 1. Multi-select emotions + custom */}
             <div className="field-section">
-              <span className="section-label">1. O anki temel duygu neydi?</span>
+              <span className="section-label">1. O anki duygular (birden fazla seçebilirsin)</span>
               <div className="chip-wrap">
-                {EMOTION_CHIPS.map((em) => (
+                {Array.from(new Set([...EMOTION_CHIPS, ...emotions])).map((em) => (
                   <button
                     key={em}
                     type="button"
-                    className={`chip-btn ${initialEmotion === em ? 'active' : ''}`}
-                    onClick={() => setInitialEmotion(em)}
+                    className={`chip-btn ${emotions.includes(em) ? 'active' : ''}`}
+                    onClick={() => toggleEmotion(em)}
                   >
                     {em}
                   </button>
                 ))}
               </div>
+              <div className="custom-sensation-row">
+                <input
+                  type="text"
+                  className="text-input"
+                  style={{ minHeight: 38, fontSize: '0.84rem' }}
+                  placeholder="Kendi duygunu ekle (ör. terk edilmişlik, utanç, hayranlık)..."
+                  value={customEmotionInput}
+                  onChange={(e) => setCustomEmotionInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomEmotion();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  disabled={!customEmotionInput.trim()}
+                  onClick={addCustomEmotion}
+                >
+                  <Plus size={14} /> Ekle
+                </button>
+              </div>
+
               <input
                 type="text"
                 className="text-input"
-                style={{ marginTop: 8 }}
+                style={{ marginTop: 4 }}
                 placeholder="O anki küçük halin kendine dair hangi sessiz sonuca vardı? (opsiyonel)"
                 value={oldBelief}
                 onChange={(e) => setOldBelief(e.target.value)}
               />
-              <label className="slider-field" style={{ marginTop: 8 }}>
+              <label className="slider-field" style={{ marginTop: 6 }}>
                 <div className="label-between">
                   <span>Başlangıç duygusal ağırlığı</span>
                   <span className="soft-pill amber mono-num">{intensityBefore} / 10</span>
@@ -626,9 +710,83 @@ export const ExcavationFlow: React.FC<Props> = ({
               </label>
             </div>
 
+            {/* 2. JUNGIAN ACTIVE IMAGINATION INNER DIALOGUE */}
+            <div className="dialogue-box">
+              <div className="section-header-row">
+                <span className="soft-pill sage">
+                  <MessageCircle size={13} /> Jung Aktif İmgelem · İç Diyalog (Opsiyonel)
+                </span>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.83rem', color: 'var(--text-secondary)' }}>
+                O sahnedeki küçük haline bir soru sor, sonra onun ağzından sansürsüzce cevapla.
+                Konuşmacı her satırda otomatik değişir.
+              </p>
+
+              {dialogue.length > 0 && (
+                <div className="dialogue-thread">
+                  {dialogue.map((turn, i) => (
+                    <div key={i} className={`dialogue-bubble ${turn.speaker}`}>
+                      <span className="dialogue-speaker">
+                        {turn.speaker === 'adult' ? 'Yetişkin Ben' : 'O Günkü Küçük Halim'}
+                      </span>
+                      <p>{turn.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="dialogue-composer">
+                <div className="pill-group">
+                  <button
+                    type="button"
+                    className={`chip-btn ${dialogueSpeaker === 'adult' ? 'active' : ''}`}
+                    onClick={() => setDialogueSpeaker('adult')}
+                  >
+                    Yetişkin Ben
+                  </button>
+                  <button
+                    type="button"
+                    className={`chip-btn ${dialogueSpeaker === 'inner_child' ? 'active' : ''}`}
+                    onClick={() => setDialogueSpeaker('inner_child')}
+                  >
+                    Küçük Halim
+                  </button>
+                </div>
+                <div className="custom-sensation-row">
+                  <input
+                    type="text"
+                    className="text-input"
+                    style={{ minHeight: 40, fontSize: '0.86rem' }}
+                    placeholder={
+                      dialogueSpeaker === 'adult'
+                        ? 'Örn: Şu an orada en çok neye ihtiyacın var?'
+                        : 'Örn: Sadece birinin elimi tutmasını ve gitmemesini istiyorum...'
+                    }
+                    value={dialogueInput}
+                    onChange={(e) => setDialogueInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addDialogueTurn();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    disabled={!dialogueInput.trim()}
+                    onClick={addDialogueTurn}
+                  >
+                    Ekle
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Mismatch experience / Adult truth */}
             <div className="field-section">
               <span className="section-label">
-                2. Bugünün gerçeği (O gün bilmediğin ama bugün doğru olan ne?)
+                3. Bugünün gerçeği (O gün bilmediğin ama bugün doğru olan ne?)
               </span>
               <div className="starter-chips">
                 {MISMATCH_PROMPTS.map((prompt) => (
@@ -652,11 +810,11 @@ export const ExcavationFlow: React.FC<Props> = ({
               />
             </div>
 
-            {/* LIVE 35s BILATERAL STEREO PROCESSING CARD */}
+            {/* 4. LIVE 35s BILATERAL STEREO PROCESSING */}
             <div className={`bilateral-launch-card ${bilateralCompleted ? 'done' : ''}`}>
               <div>
                 <span className="soft-pill sage">
-                  <Headphones size={12} /> Anında Etki · EMDR Esinli Bilateral İşleme
+                  <Headphones size={12} /> Anında Etki · Bilateral Stereo İşleme
                 </span>
                 <strong>
                   {bilateralCompleted
@@ -677,9 +835,10 @@ export const ExcavationFlow: React.FC<Props> = ({
               </button>
             </div>
 
+            {/* 5. Compassion letter + release */}
             <div className="field-section">
               <span className="section-label">
-                3. O anki küçük haline bugünden tek bir şefkat cümlesi
+                4. Küçük haline bugünden kalıcı şefkat cümlesi
               </span>
               <div className="notebook-box warm">
                 <textarea
@@ -795,7 +954,7 @@ export const ExcavationFlow: React.FC<Props> = ({
                   <option value="">Oda seçilmedi</option>
                   {rooms.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.placeName} — {r.name}
+                      {r.placeName} · {r.floorName || 'Zemin Kat'} — {r.name}
                     </option>
                   ))}
                 </select>
@@ -834,7 +993,6 @@ export const ExcavationFlow: React.FC<Props> = ({
         )}
       </div>
 
-      {/* LIVE 35s BILATERAL PROCESSING OVERLAY */}
       {showBilateral && (
         <BilateralProcessor
           oldFragment={rawFragment}

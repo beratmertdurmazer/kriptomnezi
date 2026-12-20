@@ -32,6 +32,7 @@ import { SensoryCuesView } from './components/SensoryCuesView';
 import { MemoryVaultView } from './components/MemoryVaultView';
 import { ExcavationFlow } from './components/ExcavationFlow';
 import { GroundingModal } from './components/GroundingModal';
+import { JungAssociationModal } from './components/JungAssociationModal';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
@@ -45,6 +46,7 @@ export const App: React.FC = () => {
 
   const [excavationSeed, setExcavationSeed] = useState<ExcavationSeed | null>(null);
   const [showGrounding, setShowGrounding] = useState(false);
+  const [showJungTest, setShowJungTest] = useState(false);
   const [focusedMemoryId, setFocusedMemoryId] = useState<string | null>(null);
 
   const handleSaveRooms = useCallback((next: MemoryRoom[]) => {
@@ -190,6 +192,7 @@ export const App: React.FC = () => {
             memories={memories}
             roomCount={rooms.length}
             onStartExcavation={(seed) => setExcavationSeed(seed ?? {})}
+            onOpenJungTest={() => setShowJungTest(true)}
             onOpenGrounding={() => setShowGrounding(true)}
             onNavigate={setActiveTab}
             onInspectMemory={handleInspectMemory}
@@ -257,6 +260,16 @@ export const App: React.FC = () => {
 
       {showGrounding && (
         <GroundingModal onClose={() => setShowGrounding(false)} />
+      )}
+
+      {showJungTest && (
+        <JungAssociationModal
+          onLaunchExcavation={(seed) => {
+            setShowJungTest(false);
+            setExcavationSeed(seed);
+          }}
+          onClose={() => setShowJungTest(false)}
+        />
       )}
     </div>
   );

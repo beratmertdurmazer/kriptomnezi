@@ -26,7 +26,26 @@ export type SenseCategory = 'home_light' | 'smell_taste' | 'sound_era' | 'touch_
 
 export type SoundscapeId = 'none' | 'rain' | 'hearth' | 'summer' | 'breeze';
 
-export type BodyZone = 'head' | 'throat' | 'chest' | 'stomach' | 'shoulders' | 'hands' | 'none';
+export type BodyZone =
+  | 'head'
+  | 'face_jaw'
+  | 'throat'
+  | 'shoulders'
+  | 'chest'
+  | 'stomach'
+  | 'hands'
+  | 'legs_feet';
+
+export interface BodySensationEntry {
+  zone: BodyZone;
+  sensations: string[];
+  customNote?: string;
+}
+
+export interface DialogueTurn {
+  speaker: 'adult' | 'inner_child';
+  text: string;
+}
 
 export type MapItemKind = 'room' | 'object' | 'person' | 'window';
 
@@ -89,16 +108,20 @@ export interface MemoryEntry {
   perspective: PerspectiveMode;
   lighting: LightingMood;
   sensoryTags: string[];
+  bodySensations?: BodySensationEntry[];
+  /** Legacy single-zone fields kept optional for backward compatibility */
   bodyZone?: BodyZone;
   bodySensation?: string;
   rawFragment: string;
   deepenedDetail?: string;
 
-  // Ecker Memory Reconsolidation + Bilateral + Pennebaker Integration
+  // Ecker Memory Reconsolidation + Jungian Active Imagination + Bilateral + Pennebaker
   initialEmotion: string;
+  emotions?: string[];
   oldBelief?: string;
   intensityBefore: number; // 1..10
   adultTruthMismatch?: string;
+  activeDialogue?: DialogueTurn[];
   compassionLetter?: string;
   bilateralCompleted?: boolean;
   releasedLoad: boolean;

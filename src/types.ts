@@ -54,14 +54,16 @@ export interface SensoryCue {
 export interface MemoryRoom {
   id: string;
   placeName: string;
+  floorName?: string;
   name: string;
   icon: string;
   kind?: MapItemKind;
   tint?: MapItemTint;
-  x: number; // percentage 0..100
-  y: number; // percentage 0..100
-  w: number; // percentage 14..80
-  h: number; // percentage 12..70
+  coordSpace?: 'px';
+  x: number; // world px (unbounded infinite canvas)
+  y: number; // world px (unbounded infinite canvas)
+  w: number; // world px
+  h: number; // world px
   note?: string;
 }
 

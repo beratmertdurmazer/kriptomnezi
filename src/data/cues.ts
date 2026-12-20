@@ -120,11 +120,11 @@ export const DEEPENER_PROMPTS = [
 ];
 
 export const STARTER_ROOMS: MemoryRoom[] = [
-  { id: 'room-hall', placeName: 'Çocukluk Evi', name: 'Giriş & Koridor', icon: 'door', x: 34, y: 6, w: 32, h: 24, note: 'Kapı sesi, ayakkabılık, koridor ışığı' },
-  { id: 'room-living', placeName: 'Çocukluk Evi', name: 'Oturma Odası', icon: 'sofa', x: 6, y: 34, w: 42, h: 36, note: 'Halı deseni, televizyon, pencere önü' },
-  { id: 'room-kitchen', placeName: 'Çocukluk Evi', name: 'Mutfak', icon: 'cup', x: 52, y: 34, w: 42, h: 30, note: 'Muşamba masa, çaydanlık, yemek kokusu' },
-  { id: 'room-bedroom', placeName: 'Çocukluk Evi', name: 'Yatak Odası', icon: 'bed', x: 6, y: 74, w: 42, h: 22, note: 'Gece tavan gölgeleri, battaniye, perde' },
-  { id: 'room-balcony', placeName: 'Çocukluk Evi', name: 'Balkon / Pencere', icon: 'sun', x: 52, y: 68, w: 42, h: 28, note: 'Sokak sesleri, rüzgar, yağmur' },
+  { id: 'room-hall', placeName: 'Çocukluk Evi', floorName: 'Zemin Kat', name: 'Giriş & Koridor', icon: 'door', kind: 'room', tint: 'sage', coordSpace: 'px', x: 200, y: 24, w: 180, h: 100, note: 'Kapı sesi, ayakkabılık, koridor ışığı' },
+  { id: 'room-living', placeName: 'Çocukluk Evi', floorName: 'Zemin Kat', name: 'Oturma Odası', icon: 'sofa', kind: 'room', tint: 'neutral', coordSpace: 'px', x: 32, y: 146, w: 240, h: 148, note: 'Halı deseni, televizyon, pencere önü' },
+  { id: 'room-kitchen', placeName: 'Çocukluk Evi', floorName: 'Zemin Kat', name: 'Mutfak', icon: 'cup', kind: 'room', tint: 'amber', coordSpace: 'px', x: 296, y: 146, w: 240, h: 132, note: 'Muşamba masa, çaydanlık, yemek kokusu' },
+  { id: 'room-bedroom', placeName: 'Çocukluk Evi', floorName: 'Zemin Kat', name: 'Yatak Odası', icon: 'bed', kind: 'room', tint: 'neutral', coordSpace: 'px', x: 32, y: 316, w: 240, h: 112, note: 'Gece tavan gölgeleri, battaniye, perde' },
+  { id: 'room-balcony', placeName: 'Çocukluk Evi', floorName: 'Zemin Kat', name: 'Balkon / Pencere', icon: 'sun', kind: 'window', tint: 'sky', coordSpace: 'px', x: 296, y: 300, w: 240, h: 128, note: 'Sokak sesleri, rüzgar, yağmur' },
 ];
 
 export const SENSORY_CUES: SensoryCue[] = [

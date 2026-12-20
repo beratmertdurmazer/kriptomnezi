@@ -31,7 +31,23 @@ export function loadRooms(): MemoryRoom[] {
     const raw = localStorage.getItem(KEYS.ROOMS);
     if (!raw) return STARTER_ROOMS;
     const parsed = JSON.parse(raw) as MemoryRoom[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : STARTER_ROOMS;
+    if (!Array.isArray(parsed) || parsed.length === 0) return STARTER_ROOMS;
+
+    // Seamlessly migrate legacy percentage-based rooms (0..100%) into unbounded world pixels
+    return parsed.map((r) => {
+      if (r.coordSpace === 'px') {
+        return { ...r, floorName: r.floorName || 'Zemin Kat' };
+      }
+      return {
+        ...r,
+        floorName: r.floorName || 'Zemin Kat',
+        coordSpace: 'px' as const,
+        x: Math.round(r.x * 5.8),
+        y: Math.round(r.y * 4.5),
+        w: Math.max(100, Math.round(r.w * 5.6)),
+        h: Math.max(72, Math.round(r.h * 4.3)),
+      };
+    });
   } catch {
     return STARTER_ROOMS;
   }

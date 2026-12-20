@@ -2163,3 +2163,216 @@ button {
     box-shadow: none !important;
   }
 }
+
+/* ==========================================================================
+   INFINITE PAN/ZOOM MULTI-FLOOR CANVAS & INLINE INSPECTOR
+   ========================================================================== */
+
+.floor-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.floor-strip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.inline-floor-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-floor-input {
+  width: 148px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--bg-surface);
+  font-size: 0.83rem;
+  outline: none;
+}
+
+.canvas-viewport {
+  position: relative;
+  width: 100%;
+  height: 430px;
+  border-radius: var(--radius-md);
+  background-color: #faf8f3;
+  background-image:
+    linear-gradient(to right, rgba(23, 26, 33, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 26, 33, 0.05) 1px, transparent 1px);
+  border: 1.5px solid var(--border-strong);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.canvas-viewport:active {
+  cursor: grabbing;
+}
+
+.canvas-viewport.sketching {
+  cursor: crosshair;
+  border-color: var(--accent);
+}
+
+.floorplan-layout.is-fullscreen {
+  display: block;
+}
+
+.fullscreen-card {
+  position: fixed;
+  inset: 12px;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-md);
+}
+
+.canvas-viewport.fullscreen-vp {
+  flex: 1;
+  height: auto;
+  min-height: 70dvh;
+}
+
+.canvas-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.world-photo-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 720px;
+  height: 520px;
+  object-fit: cover;
+  opacity: 0.34;
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.world-sketch-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.empty-floor-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.empty-floor-overlay p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.empty-floor-overlay button {
+  pointer-events: auto;
+}
+
+.canvas-hud {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.hud-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-btn:hover {
+  background: var(--bg-well);
+}
+
+.hud-zoom {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  padding: 0 6px;
+  min-width: 44px;
+  text-align: center;
+}
+
+.inline-inspector-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inline-title-input {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--bg-ground);
+  font-size: 1.08rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.inline-title-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-surface);
+}
+
+.inline-note-input {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--bg-ground);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  outline: none;
+}
+
+.inline-note-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
